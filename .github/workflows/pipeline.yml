@@ -1,0 +1,40 @@
+name: CI/CD One-Page CafeSerra
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: CI - Build e teste
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v4
+
+      - name: Build da imagem Docker
+        run: docker build -t onepage:test .
+
+      - name: Smoke test - rotulo vem do container
+        run: |
+          docker run -d --name t -p 8080:80 -e INSTANCE_LABEL=rotulo-ci onepage:test
+          sleep 5
+          curl -sf http://localhost:8080 | grep 'const INSTANCE_LABEL = "rotulo-ci";'
+
+      - name: Logs do container
+        if: always()
+        run: docker logs t
+
+  cd:
+    name: CD - Deploy na EC2
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: bash ~/onepage/deploy.sh
