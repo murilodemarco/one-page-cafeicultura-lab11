@@ -18,13 +18,13 @@ jobs:
 
       - name: Smoke test - rotulo vem do container
         run: |
-          docker run -d --name t -p 8080:80 -e INSTANCE_LABEL=rotulo-ci onepage:test
+          docker run -d --name teste-ci -p 8080:80 -e INSTANCE_LABEL=rotulo-ci onepage:test
           sleep 5
           curl -sf http://localhost:8080 | grep 'const INSTANCE_LABEL = "rotulo-ci";'
 
       - name: Logs do container
         if: always()
-        run: docker logs t
+        run: docker logs teste-ci || true
 
   cd:
     name: CD - Deploy na EC2
